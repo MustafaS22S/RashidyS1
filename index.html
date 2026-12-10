@@ -353,28 +353,34 @@ function readForm(){
 }
 
 /* ---------- رسالة واتساب ---------- */
-const KEY=['1️⃣','2️⃣','3️⃣','4️⃣','5️⃣','6️⃣','7️⃣','8️⃣','9️⃣','🔟'];
+const WA_NUMBERS=['201211831166','201279938526','201274216970','201282331966'];
+let orderNum=null; /* الرقم المختار للطلب الحالي، بيفضل ثابت لحد "طلب جديد" */
+const pickWA=()=>WA_NUMBERS[Math.floor(Math.random()*WA_NUMBERS.length)];
+function detailLine(it,type){
+  const d=(it.desc||'').trim();if(!d)return '';
+  if(type!=='offer'&&d==='1 كيلو'&&(it.name||'').includes('كيلو'))return '';
+  if(type==='offer')return `   📋 ${d}\n`;
+  const m=d.match(/(\d+(?:\.\d+)?|نصف)\s*(كيلو|جرام)/);
+  if(m)return `   ⚖️ الوزن: ${m[0]}${d.includes('إجمالي')?' (إجمالي)':''}\n`;
+  return `   📋 ${d}\n`;
+}
 function buildMessage(){
-  const lines=cart.filter(l=>getItem(l)),{sum}=totals(),now=new Date();
-  const no='#'+String(now.getDate()).padStart(2,'0')+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getHours()).padStart(2,'0')+String(now.getMinutes()).padStart(2,'0');
-  const when=now.toLocaleString('ar-EG',{weekday:'long',day:'numeric',month:'long',hour:'numeric',minute:'2-digit'});
-  const del=cust.mode!=='pickup',sep='━━━━━━━━━━━━━━';
-  let anyPre=false;
-  const items=lines.map((l,i)=>{const it=getItem(l),nm=it.name||it.title,k=KEY[i]||`${i+1}.`,pre=st(it)==='preorder';if(pre)anyPre=true;
-    return `${k} *${nm}*${it.desc?`\n      _${it.desc}_`:''}${pre?'\n      📅 *حجز لبكرا*':''}\n      ${l.qty} × ${fmtEn(it.price)} = *${fmtEn(it.price*l.qty)}*`}).join('\n\n');
-  let m=`🐔 *طلب جديد – طيور الرشيدي*\n🧾 رقم الطلب: ${no}\n🕒 ${when}\n${sep}\n\n🛍️ *تفاصيل الطلب*\n\n${items}\n\n${sep}\n💰 *الإجمالي المبدئي: ${fmtEn(sum)}*\n${sep}\n\n`;
-  if(anyPre)m+=`📅 *ملحوظة: فيه أصناف حجز لبكرا*\n\n`;
+  const lines=cart.filter(l=>getItem(l)),{sum}=totals(),del=cust.mode!=='pickup';
+  const items=lines.map((l,i)=>{const it=getItem(l),nm=it.name||it.title;
+    return `${i+1}) *${nm}*\n${detailLine(it,l.type)}   🔢 العدد: ${l.qty}\n${st(it)==='preorder'?'   📅 حجز لبكرا\n':''}   💵 ${fmtEn(it.price*l.qty)}`}).join('\n\n');
+  let m=`🐔 *طلب جديد*\n\n${items}\n\n💰 *الإجمالي: ${fmtEn(sum)}*\n\n`;
   m+=`${del?'🛵 *توصيل*':'🏪 *استلام من المحل*'}\n👤 الاسم: ${cust.name||'—'}\n📞 الموبايل: ${cust.phone||'—'}\n`;
   if(del)m+=`📍 العنوان: ${cust.addr}\n`;
   if(cust.note)m+=`📝 ملاحظات: ${cust.note}\n`;
-  m+=`\nمن فضلكم تأكيد التوافر والسعر النهائي${del?' ومصاريف التوصيل':''}. شكرًا ليكم 🌹`;
+  m+=`\nمن فضلكم تأكيد التوافر والسعر النهائي${del?' ومصاريف التوصيل':''} 🌹`;
   return m;
 }
 function sendWA(){
   readForm();
   if(!cart.filter(l=>getItem(l)).length)return;
   if(cust.mode!=='pickup'&&!cust.addr){toast('اكتب العنوان للتوصيل');$('cAddr')&&$('cAddr').focus();return}
-  const url='https://wa.me/'+WA+'?text='+encodeURIComponent(buildMessage());
+  if(!orderNum)orderNum=pickWA();
+  const url='https://wa.me/'+orderNum+'?text='+encodeURIComponent(buildMessage());
   sent=true;renderCart();
   const w=window.open(url,'_blank');if(!w)location.href=url;
 }
@@ -391,10 +397,10 @@ document.addEventListener('click',e=>{
   const id=T.closest('#sendWA,#newOrder,#backCart,#toMenu,#clearCart,#bar,#topCart,#closeCart,#openAdmin,#closeAdmin');
   if(id){switch(id.id){
     case 'sendWA':sendWA();break;
-    case 'newOrder':cart=[];sent=false;saveCart();closeCart();refresh();break;
+    case 'newOrder':cart=[];sent=false;orderNum=null;saveCart();closeCart();refresh();break;
     case 'backCart':sent=false;renderCart();break;
     case 'toMenu':closeCart();location.hash='#menu';break;
-    case 'clearCart':if(confirm('تمسح كل محتويات السلة؟')){cart=[];saveCart();refresh()}break;
+    case 'clearCart':if(confirm('تمسح كل محتويات السلة؟')){cart=[];orderNum=null;saveCart();refresh()}break;
     case 'bar':case 'topCart':openCart();break;
     case 'closeCart':closeCart();break;
     case 'openAdmin':openAdmin();break;

@@ -801,7 +801,7 @@ function parseDailyText(raw){
 }
 
 /* ---------- واجهة الاستيراد من نص ---------- */
-let imp=null,impText='',impMode='replace';
+let imp=null,impText='',impMode='offers';
 const normKey=s=>String(s||'').replace(/[ً-ْ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,'');
 function tabsBar(){
   const t=adminTab;
@@ -825,7 +825,7 @@ function renderImport(){
   const cats=[...new Set([...products.map(p=>p.cat),...imp.rows.map(r=>r.cat)].filter(Boolean))];
   const sk=imp.skipped&&imp.skipped.length?`<details class="note"><summary>سطور مافهمتهاش (${imp.skipped.length})</summary>${imp.skipped.map(s=>`<div>• ${esc(s)}</div>`).join('')}</details>`:'';
   b.innerHTML=tabsBar()+`<div class="note ok" id="impSum">${impSummary()}</div>${sk}
-  <div class="seg"><button data-ad="impMode" data-v="replace" class="${impMode==='replace'?'on':''}">🔄 استبدال الموجود</button><button data-ad="impMode" data-v="update" class="${impMode==='update'?'on':''}">➕ تحديث وإضافة بس</button></div>
+  <div class="seg"><button data-ad="impMode" data-v="offers" class="${impMode==='offers'?'on':''}">🔥 استبدال العروض بس</button><button data-ad="impMode" data-v="products" class="${impMode==='products'?'on':''}">🍗 استبدال المنتجات بس</button><button data-ad="impMode" data-v="update" class="${impMode==='update'?'on':''}">➕ تحديث وإضافة (من غير مسح)</button></div>
   <div class="hint" id="impHint"></div>
   <datalist id="impcats">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
   <div id="impRows">${imp.rows.map(impRowHTML).join('')}</div>
@@ -834,14 +834,21 @@ function renderImport(){
 }
 function impHint(){
   const h=$('impHint');if(!h)return;
-  h.textContent=impMode==='replace'?'الاستبدال: اللي مش موجود في النص ده بيتشال من الموقع. الصور وحالة "نفذت" بتفضل للأصناف اللي ليها نفس الاسم.':'التحديث: بيعدّل أسعار الأصناف الموجودة ويضيف الجديد، وبيسيب الباقي زي ما هو.';
+  h.textContent=impMode==='offers'?'استبدال العروض: العروض القديمة اللي مش في النص بتتشال وتتحط الجديدة. المنتجات مش بتتلمس خالص (حتى لو في النص منتجات).':impMode==='products'?'استبدال المنتجات: المنتجات القديمة اللي مش في النص بتتشال وتتحط الجديدة. العروض مش بتتلمس خالص (حتى لو في النص عروض).':'التحديث: بيعدّل أسعار الأصناف الموجودة ويضيف الجديد (منتجات وعروض)، ومبيمسحش حاجة.';
 }
 function impRefreshRows(){$('impRows').innerHTML=imp.rows.map(impRowHTML).join('');$('impSum').innerHTML=impSummary()}
 async function applyImport(){
   const rows=imp.rows.filter(r=>r.inc&&String(r.name).trim()&&Number(r.price)>0);
   if(!rows.length){toast('مفيش عناصر صالحة للنشر');return}
-  const P=rows.filter(r=>r.type==='product'),O=rows.filter(r=>r.type==='offer');
-  if(impMode==='replace'&&!confirm(`هيتم استبدال المنيو والعروض الحالية بالقايمة دي (${P.length} منتج و${O.length} عرض). متأكد؟`))return;
+  const uniq=(l,f)=>{const m=new Map();l.forEach(r=>m.set(f(r),r));return [...m.values()]}; /* دمج الأسطر المتشابهة (آخر واحد يكسب) */
+  const P=impMode==='offers'?[]:uniq(rows.filter(r=>r.type==='product'),r=>normKey(r.name)+'|'+normKey(r.desc)),O=impMode==='products'?[]:uniq(rows.filter(r=>r.type==='offer'),r=>normKey(r.name));
+  if(impMode==='offers'){
+    if(!O.length){toast('مفيش عروض في النص. مش هتمسح العروض الحالية');return}
+    if(!confirm(`هيتم استبدال كل العروض الحالية بـ ${O.length} عرض جديد. المنتجات مش هتتغير. متأكد؟`))return;
+  }else if(impMode==='products'){
+    if(!P.length){toast('مفيش منتجات في النص. مش هتمسح المنتجات الحالية');return}
+    if(!confirm(`هيتم استبدال كل المنتجات الحالية بـ ${P.length} منتج جديد. العروض مش هتتغير. متأكد؟`))return;
+  }
   const btn=document.querySelector('[data-ad="impApply"]');if(btn){btn.disabled=true;btn.textContent='⏳ جاري النشر...'}
   try{
     const ex={products:new Map(),offers:new Map()};
@@ -860,10 +867,8 @@ async function applyImport(){
       ops.push({col,id,data});
     };
     P.forEach((r,i)=>build('products',r,i));O.forEach((r,i)=>build('offers',r,i));
-    if(impMode==='replace'){
-      products.forEach(p=>{if(!keep.products.has(String(p.id)))ops.push({col:'products',id:String(p.id),del:true})});
-      offers.forEach(o=>{if(!keep.offers.has(String(o.id)))ops.push({col:'offers',id:String(o.id),del:true})});
-    }
+    if(impMode==='products')products.forEach(p=>{if(!keep.products.has(String(p.id)))ops.push({col:'products',id:String(p.id),del:true})});
+    if(impMode==='offers')offers.forEach(o=>{if(!keep.offers.has(String(o.id)))ops.push({col:'offers',id:String(o.id),del:true})});
     if(CLOUD){
       await commit((p,o)=>{
         ops.forEach(op=>{
@@ -878,11 +883,11 @@ async function applyImport(){
       const mk=col=>ops.filter(o=>o.col===col&&!o.del).map(o=>{const prev=listOf(col).find(x=>String(x.id)===o.id);return {...(prev||{}),...o.data,id:prev?prev.id:o.id}});
       const nextP=mk('products'),nextO=mk('offers');
       const upd=(list,next)=>{const m=new Map(next.map(n=>[String(n.id),n])),res=list.map(x=>m.get(String(x.id))||x);next.forEach(n=>{if(!list.some(x=>String(x.id)===String(n.id)))res.push(n)});return res};
-      if(impMode==='replace'){products=nextP;offers=nextO}else{products=upd(products,nextP);offers=upd(offers,nextO)}
+      products=impMode==='products'?nextP:upd(products,nextP);offers=impMode==='offers'?nextO:upd(offers,nextO)
       saveLocal();
     }
     toast(`✓ تم النشر: ${P.length} منتج و${O.length} عرض`);
-    imp=null;impText='';adminTab='products';adminView='list';refresh();renderAdmin();
+    imp=null;impText='';adminTab=impMode==='offers'?'offers':'products';adminView='list';refresh();renderAdmin();
   }catch(e){
     console.error(e);toast(menuErr(e)||'تعذر النشر. تأكد إنك مسجل دخول وإن النت شغال');
     if(btn){btn.disabled=false;btn.textContent='✅ انشر على الموقع'}

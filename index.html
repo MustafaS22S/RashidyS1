@@ -221,6 +221,11 @@ details.note summary{cursor:pointer;font-weight:700}
 .danger b{display:block;color:#a10f1c;font-size:14px}.danger small{display:block;color:#8a6a6a;margin:3px 0 10px;font-size:12px}
 .drow{display:grid;grid-template-columns:1fr 1fr;gap:8px}.drow .dng{padding:12px 6px;font-size:12.5px;border-radius:11px;background:#fff;border-color:#e7a5a5}
 .afoot{text-align:center;margin:16px 0 6px}
+
+.imgbox{background:#fff8f2;border:1px solid #f1dccb;border-radius:14px;padding:12px;margin:10px 0}.imgbox b{display:block;font-size:13.5px}.imgbox small{display:block;color:var(--mut);font-size:11.5px;margin:3px 0 8px;line-height:1.7}
+.ibrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.filebtn{cursor:pointer;display:inline-block}.iprev{width:56px;height:56px;border-radius:10px;object-fit:cover;border:1px solid #eee}
+.camb{background:#f3ecea;border-radius:10px;padding:7px 10px;font-size:14px;cursor:pointer;flex:none}.rthumb{width:34px;height:34px;border-radius:8px;object-fit:cover;flex:none}
+.ihead{flex-wrap:wrap}.ihead select{min-width:96px}.ihead .dng{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -265,7 +270,7 @@ details.note summary{cursor:pointer;font-weight:700}
   </div>
 </main>
 
-<footer><div class="fin ft"><div class="fb">🐔 طيور الرشيدي – فرع جناكليس</div><div class="fl">📞 اتصل بينا (دوس على الرقم)</div><div class="fn"><a href="tel:01282331966">01282331966</a><a href="tel:01274216970">01274216970</a><a href="tel:01211831166">01211831166</a><a href="tel:01137283340">01137283340</a><a href="tel:01279938526">01279938526</a></div><button class="adm" id="openAdmin">إدارة الموقع</button><div class="ver" style="font-size:11px;color:#8a7d76;margin-top:2px">إصدار 12-12 ج (لوحة الإدارة والتاريخ)</div></div></footer>
+<footer><div class="fin ft"><div class="fb">🐔 طيور الرشيدي – فرع جناكليس</div><div class="fl">📞 اتصل بينا (دوس على الرقم)</div><div class="fn"><a href="tel:01282331966">01282331966</a><a href="tel:01274216970">01274216970</a><a href="tel:01211831166">01211831166</a><a href="tel:01137283340">01137283340</a><a href="tel:01279938526">01279938526</a></div><button class="adm" id="openAdmin">إدارة الموقع</button><div class="ver" style="font-size:11px;color:#8a7d76;margin-top:2px">إصدار 12-12 د (صور في الاستيراد)</div></div></footer>
 
 <div class="bar" id="bar"><div><span id="barCnt">0 أصناف</span><small>الإجمالي المبدئي <b id="barTot"></b></small></div><span class="go">عرض السلة وإتمام الطلب ←</span></div>
 <div class="toast" id="toast"></div>
@@ -370,19 +375,23 @@ const store={
 /* المنيو كله في مستند واحد (menu/main) = قراءة واحدة لكل زيارة */
 const byOrd=l=>l.slice().sort((x,y)=>(x.ord??0)-(y.ord??0));
 const CACHE_KEY='rashidi_menu_cache';
-let menuExists=null;
+let menuExists=null,IMAGES={};
+const imgSrc=v=>v&&v[0]==='@'?(IMAGES[v.slice(1)]||''):(v||'');
 async function commit(mutate){
   const {runTransaction,doc}=fb.fs,ref=doc(fb.db,'menu','main');let res;
   await runTransaction(fb.db,async tx=>{
     const s=await tx.get(ref);
     let p,o;
-    if(s.exists()){p=s.data().products||[];o=s.data().offers||[]}else{p=products.map(x=>({...x}));o=offers.map(x=>({...x}))}
-    const r=mutate(p,o);
-    res=JSON.parse(JSON.stringify({products:r.p,offers:r.o}));
+    let im;
+    if(s.exists()){p=s.data().products||[];o=s.data().offers||[];im={...(s.data().images||{})}}else{p=products.map(x=>({...x}));o=offers.map(x=>({...x}));im={...IMAGES}}
+    const r=mutate(p,o,im);
+    const used=new Set([...r.p,...r.o].map(x=>x.image).filter(v=>v&&v[0]==='@').map(v=>v.slice(1)));
+    Object.keys(im).forEach(k=>{if(!used.has(k))delete im[k]});
+    res=JSON.parse(JSON.stringify({products:r.p,offers:r.o,images:im}));
     if(JSON.stringify(res).length>900000)throw new Error('TOO_BIG');
     tx.set(ref,{...res,updated:Date.now()});
   });
-  products=byOrd(res.products);offers=byOrd(res.offers);menuExists=true;loaded.products=loaded.offers=true;refresh();
+  products=byOrd(res.products);offers=byOrd(res.offers);IMAGES=res.images||{};menuExists=true;loaded.products=loaded.offers=true;refresh();
 }
 function menuErr(e){return e&&e.message==='TOO_BIG'?'حجم الصور كبير. شيل صور من بعض الأصناف وجرّب تاني':null}
 async function migrate(){ /* أول ما الأدمن يدخل والمنيو لسه قديم: انقله للمستند الواحد تلقائيًا */
@@ -394,11 +403,11 @@ async function initCloud(){
   const [a,f,au]=await Promise.all([import(b+'firebase-app.js'),import(b+'firebase-firestore.js'),import(b+'firebase-auth.js')]);
   const app=a.initializeApp(FIREBASE_CONFIG);
   fb={fs:f,au,db:f.getFirestore(app),auth:au.getAuth(app)};
-  try{const c=JSON.parse(localStorage.getItem(CACHE_KEY)||'null');if(c&&c.products&&!products.length){products=c.products;offers=c.offers||[];loaded.products=loaded.offers=true;refresh()}}catch(e){}
+  try{const c=JSON.parse(localStorage.getItem(CACHE_KEY)||'null');if(c&&c.products&&!products.length){products=c.products;offers=c.offers||[];IMAGES=c.images||{};loaded.products=loaded.offers=true;refresh()}}catch(e){}
   f.onSnapshot(f.doc(fb.db,'menu','main'),async snap=>{
     if(snap.exists()){
-      const d=snap.data();products=byOrd(d.products||[]);offers=byOrd(d.offers||[]);menuExists=true;
-      try{localStorage.setItem(CACHE_KEY,JSON.stringify({products,offers}))}catch(e){}
+      const d=snap.data();products=byOrd(d.products||[]);offers=byOrd(d.offers||[]);IMAGES=d.images||{};menuExists=true;
+      try{localStorage.setItem(CACHE_KEY,JSON.stringify({products,offers,images:IMAGES}))}catch(e){}
       loaded.products=loaded.offers=true;loadErr=false;refresh();if(adminOpen()&&logged)renderAdmin();
     }else{
       menuExists=false;
@@ -452,7 +461,7 @@ const QUICK=[{t:'فراخ',i:'🐔',g:'chicken'},{t:'بانيه',i:'🥩',q:'ب�
 const IMGKEY={'فراخ بيضاء':'white-chicken','فراخ بلدي':'baladi-chicken','ديوك بلدي':'roosters','حمام وسمان':'pigeon-quail','أرانب':'rabbits','رومي':'turkey','بط':'duck','مشويات':'grill','تقطيعات':'cuts','سلطات':'salads','تجهيزات':'prepared','عروض الكميات':'bulk','عروض':'offers'};
 let curTab='offers',lastTabs='';
 const IMG_OK=new Set(); /* الصور الثابتة الموجودة فعلًا في فولدر img */
-const thumb=(img,cat)=>{const k=IMGKEY[cat],src=img||(k&&IMG_OK.has(k)?`img/${k}.jpg`:'');return src?`<span class="th"><img src="${src}" alt=""></span>`:''};
+const thumb=(img,cat)=>{const k=IMGKEY[cat],src=imgSrc(img)||(k&&IMG_OK.has(k)?`img/${k}.jpg`:'');return src?`<span class="th"><img src="${src}" alt=""></span>`:''};
 function probeImgs(){[...new Set(Object.values(IMGKEY))].forEach(k=>{const im=new Image();im.onload=()=>{IMG_OK.add(k);refresh()};im.src=`img/${k}.jpg`})}
 const tagOf=it=>{const s=st(it);return s==='preorder'?' <span class="tagpre">📅 حجز لبكرا</span>':s==='soldout'?' <span class="tagout">نفذت الكمية</span>':''};
 const priceHTML=it=>`<span class="price">${fmt(it.price)}</span>${it.old&&it.old>it.price?`<span class="old">${fmt(it.old)}</span><span class="save">وفّر ${fmt(it.old-it.price)}</span>`:''}`;
@@ -482,7 +491,7 @@ function famHTML(v){
   if(v.length===1)return `<article class="it${st(p)==='soldout'?' soldout':''}">${thumb(img,p.cat)}<div class="im"><b class="nm">${esc(p.name)}${tagOf(p)}</b>${p.desc?`<small class="ds">${esc(p.desc)}</small>`:''}<div class="pr">${priceHTML(p)}</div></div><div class="ct">${ctl('product',p)}</div></article>`;
   return `<article class="fam"><div class="fh">${thumb(img,p.cat)}<div class="im"><b class="nm">${esc(p.name)}</b><small class="ds">اختار الوزن المناسب</small></div></div>${v.map(x=>`<div class="vr${st(x)==='soldout'?' soldout':''}"><span class="vl">${esc(x.desc||'—')}${tagOf(x)}</span><span class="price">${fmt(x.price)}</span><div class="ct">${ctl('product',x)}</div></div>`).join('')}</article>`;
 }
-const offerCard=o=>{const sv=o.old&&o.old>o.price,im=o.image||(IMG_OK.has('offers')?'img/offers.jpg':'');
+const offerCard=o=>{const sv=o.old&&o.old>o.price,im=imgSrc(o.image)||(IMG_OK.has('offers')?'img/offers.jpg':'');
   return `<article class="oc${im?' hasimg':''}${st(o)==='soldout'?' soldout':''}">${im?`<div class="oimg"><img src="${im}" alt=""></div>`:''}${sv?`<span class="osave">وفّر ${fmt(o.old-o.price)}</span>`:'<span class="osave hot">🔥 عرض</span>'}<b class="nm">${esc(o.title)}${tagOf(o)}</b><small class="ds">${esc(o.desc||'')}</small><div class="pr"><span class="price">${fmt(o.price)}</span>${sv?`<span class="old">${fmt(o.old)}</span>`:''}</div><div class="ct">${ctl('offer',o)}</div></article>`};
 function renderStrip(show){
   const sec=$('offStrip');
@@ -634,6 +643,7 @@ document.addEventListener('change',e=>{
   const T=e.target;
   if(T.dataset&&T.dataset.ad==='status'){quickStatus(T.dataset.col,T.dataset.id,T.value)}
   if(T.id==='fFile'&&T.files[0])pickImage(T.files[0]);
+  if(T.id==='impFile'&&T.files[0]){const f=T.files[0];compress(f).then(d=>{const t=$('impText');if(t)impText=t.value;impImg=d;renderImport();toast('✓ الصورة اتضافت')}).catch(()=>toast('تعذر قراءة الصورة'))}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeCart();closeAdmin()}});
 document.addEventListener('input',e=>{
@@ -648,6 +658,7 @@ document.addEventListener('change',e=>{
   const T=e.target;if(!imp||!T.dataset||!T.dataset.imp)return;
   const row=T.closest('.irow');if(!row)return;
   const i=Number(row.dataset.ix),r=imp.rows[i];
+  if(T.dataset.imp==='img'){const f=T.files[0];if(f)compress(f).then(d=>{r.image=d;const cur=document.querySelector(`.irow[data-ix="${i}"]`);if(cur)cur.outerHTML=impRowHTML(r,i);toast('✓ صورة الصنف اتضافت')}).catch(()=>toast('تعذر قراءة الصورة'));return}
   if(T.dataset.imp==='inc'){r.inc=T.checked;row.classList.toggle('off',!r.inc);$('impSum').innerHTML=impSummary()}
   else if(T.dataset.imp==='type'){r.type=T.value;if(r.type==='product'&&!r.cat)r.cat=guessCat(r.name,'');row.outerHTML=impRowHTML(r,i);$('impSum').innerHTML=impSummary()}
 });
@@ -682,7 +693,7 @@ function adminRows(col){
   const l=q?all.filter(it=>`${it.name||it.title} ${it.cat||''} ${it.desc||''}`.toLowerCase().includes(q)):all;
   if(!l.length)return `<div class="empty" style="grid-column:auto">${q?'مفيش نتائج للبحث':'مفيش عناصر هنا لسه'}</div>`;
   return (q?`<div class="acount">${l.length} نتيجة</div>`:'')+l.map(it=>{const nm=it.name||it.title,s=st(it),id=esc(it.id);
-    return `<div class="arow2 s-${s}"><div class="athumb">${it.image?`<img src="${it.image}" alt="">`:(col==='products'?ico(it.cat):'🔥')}</div><div class="meta"><b>${esc(nm)}</b><small>${col==='products'?esc(it.cat)+(it.desc?' • ':''):''}${esc(it.desc||'')}</small></div><span class="price">${fmt(it.price)}</span><div class="ar2"><select data-ad="status" data-col="${col}" data-id="${id}" aria-label="الحالة">${Object.keys(ST).map(k=>`<option value="${k}"${s===k?' selected':''}>${ST[k]}</option>`).join('')}</select><button class="ghost" data-ad="edit" data-col="${col}" data-id="${id}">✏️ تعديل</button><button class="dng" data-ad="del" data-col="${col}" data-id="${id}">حذف</button></div></div>`}).join('');
+    return `<div class="arow2 s-${s}"><div class="athumb">${imgSrc(it.image)?`<img src="${imgSrc(it.image)}" alt="">`:(col==='products'?ico(it.cat):'🔥')}</div><div class="meta"><b>${esc(nm)}</b><small>${col==='products'?esc(it.cat)+(it.desc?' • ':''):''}${esc(it.desc||'')}</small></div><span class="price">${fmt(it.price)}</span><div class="ar2"><select data-ad="status" data-col="${col}" data-id="${id}" aria-label="الحالة">${Object.keys(ST).map(k=>`<option value="${k}"${s===k?' selected':''}>${ST[k]}</option>`).join('')}</select><button class="ghost" data-ad="edit" data-col="${col}" data-id="${id}">✏️ تعديل</button><button class="dng" data-ad="del" data-col="${col}" data-id="${id}">حذف</button></div></div>`}).join('');
 }
 function openForm(col,id){
   const it=id?listOf(col).find(x=>String(x.id)===String(id)):null,isP=col==='products';
@@ -696,7 +707,7 @@ function openForm(col,id){
     <div class="f"><label>السعر قبل الخصم (اختياري)</label><input id="fOld" type="number" min="0" inputmode="numeric" value="${esc(v.old||'')}"></div>
     <div class="f"><label>الوصف / الوزن / التفاصيل</label><input id="fDesc" value="${esc(v.desc||'')}"></div>
     <div class="f"><label>الحالة</label><select id="fStatus">${Object.keys(ST).map(k=>`<option value="${k}"${st(v)===k?' selected':''}>${ST[k]}</option>`).join('')}</select></div>
-    <div class="f full"><label>الصورة</label><input id="fFile" type="file" accept="image/*"><img id="fPrev" class="prev" alt="" src="${esc(form.image)}" style="${form.image?'display:block':''}"><div><button class="ghost" type="button" data-ad="rmimg" style="margin-top:8px">إزالة الصورة</button></div></div>
+    <div class="f full"><label>الصورة</label><input id="fFile" type="file" accept="image/*"><img id="fPrev" class="prev" alt="" src="${esc(imgSrc(form.image))}" style="${form.image?'display:block':''}"><div><button class="ghost" type="button" data-ad="rmimg" style="margin-top:8px">إزالة الصورة</button></div></div>
     <div class="full"><button class="pri" id="fSave" data-ad="save">حفظ</button></div>
   </div>`;
 }
@@ -735,6 +746,8 @@ async function adminAction(el){
       if(!res.items.length){toast('مالقيتش أصناف بأسعار في النص ده');break}
       imp={rows:res.items.map(it=>({inc:true,...it})),skipped:res.skipped};renderImport();break}
     case 'impBack':imp=null;renderImport();break;
+    case 'impImgRm':impImg='';{const t=$('impText');if(t)impText=t.value}renderImport();break;
+    case 'impRowImgRm':{const r=imp.rows[Number(d.ix)];if(r){r.image='';const cur=document.querySelector(`.irow[data-ix="${d.ix}"]`);if(cur)cur.outerHTML=impRowHTML(r,Number(d.ix))}break}
     case 'impDel':imp.rows.splice(Number(d.ix),1);impRefreshRows();break;
     case 'impMode':impMode=d.v;document.querySelectorAll('[data-ad="impMode"]').forEach(x=>x.classList.toggle('on',x.dataset.v===impMode));impHint();break;
     case 'impApply':applyImport();break;
@@ -895,15 +908,18 @@ function parseDailyText(raw){
 }
 
 /* ---------- واجهة الاستيراد من نص ---------- */
-let imp=null,impText='',impMode='offers';
+let imp=null,impText='',impMode='offers',impImg='';
 const normKey=s=>String(s||'').replace(/[ً-ْ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,'');
 function tabsBar(){
   const t=adminTab,b=(v,ic,tx,n)=>`<button class="${t===v?'on':''}" data-ad="tab" data-v="${v}">${ic} ${tx}${n!=null?` <em>${n}</em>`:''}</button>`;
   return `<div class="atabs">${b('products','🍗','المنتجات',products.length)}${b('offers','🔥','العروض',offers.length)}${b('import','📥','استيراد')}</div>`;
 }
+function imgBox(){
+  return `<div class="imgbox"><b>🖼️ صورة للعروض (اختياري)</b><small>الصورة دي بتتحط على كل العروض اللي هتنشرها دلوقتي. وتقدر تغيّر صورة عرض معين من زرار 📷 جنبه.</small><div class="ibrow"><label class="ghost filebtn">${impImg?'غيّر الصورة':'📷 اختار صورة'}<input type="file" accept="image/*" id="impFile" hidden></label>${impImg?`<img class="iprev" src="${esc(impImg)}" alt=""><button class="dng" data-ad="impImgRm">إزالة</button>`:''}</div></div>`;
+}
 function impRowHTML(r,i){
   const isP=r.type==='product';
-  return `<div class="irow${r.inc?'':' off'}" data-ix="${i}"><div class="ihead"><input type="checkbox" data-imp="inc"${r.inc?' checked':''} aria-label="تضمين"><select data-imp="type"><option value="product"${isP?' selected':''}>منتج</option><option value="offer"${isP?'':' selected'}>عرض</option></select><button class="dng" data-ad="impDel" data-ix="${i}" aria-label="حذف">✕</button></div>
+  return `<div class="irow${r.inc?'':' off'}" data-ix="${i}"><div class="ihead"><input type="checkbox" data-imp="inc"${r.inc?' checked':''} aria-label="تضمين"><select data-imp="type"><option value="product"${isP?' selected':''}>منتج</option><option value="offer"${isP?'':' selected'}>عرض</option></select><label class="camb" title="صورة للصنف ده بس">📷<input type="file" accept="image/*" data-imp="img" hidden></label>${r.image?`<img class="rthumb" src="${esc(r.image)}" alt=""><button class="dng" data-ad="impRowImgRm" data-ix="${i}">إزالة الصورة</button>`:''}<button class="dng" data-ad="impDel" data-ix="${i}" aria-label="حذف">✕</button></div>
   <input data-imp="name" value="${esc(r.name)}" placeholder="الاسم">
   <div class="g"><input data-imp="price" type="number" min="1" inputmode="numeric" value="${esc(r.price)}" placeholder="السعر"><input data-imp="old" type="number" min="0" inputmode="numeric" value="${esc(r.old||'')}" placeholder="السعر قبل الخصم"></div>
   <div class="g">${isP?`<input data-imp="cat" list="impcats" value="${esc(r.cat)}" placeholder="القسم">`:''}<input data-imp="desc" class="${isP?'':'wide'}" value="${esc(r.desc||'')}" placeholder="الوصف / الوزن"></div></div>`;
@@ -915,12 +931,13 @@ function impSummary(){
 function renderImport(){
   const b=$('aBody');$('aStat').textContent=CLOUD?'متصل بقاعدة البيانات':'وضع تجريبي';
   if(!imp){
-    b.innerHTML=tabsBar()+`<div class="note">📥 الصق رسالة العروض زي ما بعتها على واتساب (ممكن أكتر من رسالة). هيتحوّل لمنتجات وعروض تراجعها وتعدلها قبل ما تتنشر.<br>الصق نص النهارده بس، علشان القديم مايتخلطش.</div><textarea id="impText" class="imptext" placeholder="الصق النص هنا...">${esc(impText)}</textarea><button class="pri" data-ad="impParse" style="margin-top:10px">🔍 حلّل النص</button>`;return}
+    b.innerHTML=tabsBar()+`<div class="note">📥 الصق رسالة العروض زي ما بعتها على واتساب (ممكن أكتر من رسالة). هيتحوّل لمنتجات وعروض تراجعها وتعدلها قبل ما تتنشر.<br>الصق نص النهارده بس، علشان القديم مايتخلطش.</div>${imgBox()}<textarea id="impText" class="imptext" placeholder="الصق النص هنا...">${esc(impText)}</textarea><button class="pri" data-ad="impParse" style="margin-top:10px">🔍 حلّل النص</button>`;return}
   const cats=[...new Set([...products.map(p=>p.cat),...imp.rows.map(r=>r.cat)].filter(Boolean))];
   const sk=imp.skipped&&imp.skipped.length?`<details class="note"><summary>سطور مافهمتهاش (${imp.skipped.length})</summary>${imp.skipped.map(s=>`<div>• ${esc(s)}</div>`).join('')}</details>`:'';
   b.innerHTML=tabsBar()+`<div class="note ok" id="impSum">${impSummary()}</div>${sk}
   <div class="seg"><button data-ad="impMode" data-v="offers" class="${impMode==='offers'?'on':''}">🔥 استبدال العروض بس</button><button data-ad="impMode" data-v="products" class="${impMode==='products'?'on':''}">🍗 استبدال المنتجات بس</button><button data-ad="impMode" data-v="update" class="${impMode==='update'?'on':''}">➕ تحديث وإضافة (من غير مسح)</button></div>
   <div class="hint" id="impHint"></div>
+  ${imgBox()}
   <datalist id="impcats">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
   <div id="impRows">${imp.rows.map(impRowHTML).join('')}</div>
   <div class="stickybtn"><button class="pri" data-ad="impApply">✅ انشر على الموقع</button><button class="ghost" data-ad="impBack">رجوع للنص</button></div>`;
@@ -957,14 +974,17 @@ async function applyImport(){
       const was=Number(r.old)>Number(r.price)?Number(r.old):null;
       const data=isP?{name:String(r.name).trim(),cat:String(r.cat||guessCat(r.name,'')).trim(),price:Number(r.price),old:was,desc:String(r.desc||'').trim(),ord}
                     :{title:String(r.name).trim(),price:Number(r.price),old:was,desc:String(r.desc||'').trim(),ord};
-      if(!old){data.image='';data.status='available'}
+      const own=r.image||'',glob=col==='offers'?impImg:'';
+      if(own)data.image=own;else if(glob)data.image=CLOUD?'@'+stamp+'g':glob;
+      if(!old){if(!data.image)data.image='';data.status='available'}
       ops.push({col,id,data});
     };
     P.forEach((r,i)=>build('products',r,i));O.forEach((r,i)=>build('offers',r,i));
     if(impMode==='products')products.forEach(p=>{if(!keep.products.has(String(p.id)))ops.push({col:'products',id:String(p.id),del:true})});
     if(impMode==='offers')offers.forEach(o=>{if(!keep.offers.has(String(o.id)))ops.push({col:'offers',id:String(o.id),del:true})});
     if(CLOUD){
-      await commit((p,o)=>{
+      await commit((p,o,im)=>{
+        if(impImg&&O.length)im[stamp+'g']=impImg;
         ops.forEach(op=>{
           const l=op.col==='products'?p:o,i=l.findIndex(x=>String(x.id)===op.id);
           if(op.del){if(i>-1)l.splice(i,1)}
@@ -981,7 +1001,7 @@ async function applyImport(){
       saveLocal();
     }
     toast(`✓ تم النشر: ${P.length} منتج و${O.length} عرض`);
-    imp=null;impText='';adminTab=impMode==='offers'?'offers':'products';adminView='list';refresh();renderAdmin();
+    imp=null;impText='';impImg='';adminTab=impMode==='offers'?'offers':'products';adminView='list';refresh();renderAdmin();
   }catch(e){
     console.error(e);toast(menuErr(e)||'تعذر النشر. تأكد إنك مسجل دخول وإن النت شغال');
     if(btn){btn.disabled=false;btn.textContent='✅ انشر على الموقع'}

@@ -174,7 +174,7 @@ details.note summary{cursor:pointer;font-weight:700}
 #sendWA{position:sticky;bottom:6px;z-index:3}
 .hero-btns .b-w,.hero-btns .b-o{padding:11px 16px}
 @media(max-width:760px){
- .pill{display:none}
+ .pill{display:inline-block;font-size:12.5px;font-weight:800;margin-bottom:9px;padding:6px 12px}
  .hero-in{padding:14px 16px 16px}
  .hero h1{font-size:21px;margin:0 0 12px;line-height:1.35}
  .hero-btns{margin-top:0;gap:8px}
@@ -201,6 +201,26 @@ details.note summary{cursor:pointer;font-weight:700}
 .oc.hasimg .osave{position:absolute;top:10px;right:10px;z-index:2;box-shadow:0 4px 10px rgba(0,0,0,.22)}
 .oc.hasimg .nm{margin-top:-30px;position:relative;z-index:1}
 
+
+/* ---- لوحة الإدارة (مرتبة) ---- */
+.atabs{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;background:#fff;padding:2px 0 10px;margin-bottom:6px}
+.atabs button{background:#f6f0ed;border:2px solid transparent;border-radius:12px;padding:10px 4px;font-weight:800;font-size:13px;color:#5a4f49;display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.3}
+.atabs button.on{background:#fff;border-color:var(--red);color:var(--red);box-shadow:0 4px 12px #c51f2b22}
+.atabs em{font-style:normal;font-size:11.5px;color:#9a8d86;font-weight:700}.atabs button.on em{color:var(--red)}
+.addbtn{width:100%;padding:13px;font-size:14.5px;border-radius:13px}
+.asearch{margin:10px 0 12px;padding:11px 14px}
+.acount{font-size:12px;color:var(--mut);margin:0 2px 8px}
+.arow2{display:grid;grid-template-columns:46px 1fr auto;gap:6px 10px;align-items:center;padding:10px;border:1px solid #eee;border-right:4px solid #bfe6d0;border-radius:14px;margin-bottom:8px;background:#fff}
+.arow2.s-soldout{border-right-color:#e8a0a6;background:#fff8f8}.arow2.s-preorder{border-right-color:#f1cf7c;background:#fffcf3}
+.arow2 .athumb{width:46px;height:46px;font-size:22px}
+.arow2 .meta{min-width:0}.arow2 .meta b{display:block;font-size:14px;line-height:1.4}.arow2 .meta small{display:block;color:#8a7f79;font-size:11.5px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arow2 .price{font-size:16px;white-space:nowrap}
+.ar2{grid-column:1/-1;display:flex;gap:6px}.ar2 select{flex:1;min-width:0;border:1px solid #e3d8d0;border-radius:10px;padding:8px;font-size:12.5px;background:#fff}
+.ar2 .ghost,.ar2 .dng{padding:8px 11px;font-size:12.5px;border-radius:10px;flex:none}
+.danger{margin-top:22px;border:1.5px dashed #e7b4b4;background:#fff7f7;border-radius:16px;padding:14px}
+.danger b{display:block;color:#a10f1c;font-size:14px}.danger small{display:block;color:#8a6a6a;margin:3px 0 10px;font-size:12px}
+.drow{display:grid;grid-template-columns:1fr 1fr;gap:8px}.drow .dng{padding:12px 6px;font-size:12.5px;border-radius:11px;background:#fff;border-color:#e7a5a5}
+.afoot{text-align:center;margin:16px 0 6px}
 </style>
 </head>
 <body>
@@ -213,7 +233,7 @@ details.note summary{cursor:pointer;font-weight:700}
 
 <section class="hero"><div class="hero-in">
   <div>
-    <span class="pill">🔥 أهلاً بيكم في طيور الرشيدي</span>
+    <span class="pill" id="dayPill">📅 منيو وعروض النهاردة</span>
     <h1>اختار طلبك.. وإحنا نجهزهولك طازة</h1>
     <div class="hero-btns"><a class="b-w" href="#menu">تصفح المنيو ↓</a><a class="b-o" target="_blank" rel="noopener" href="https://wa.me/201279938526">💬 كلمنا واتساب</a></div>
     <div class="perks"><span>✅ طازة يوميًا</span><span>🔥 شوي على الفحم</span><span>🛵 توصيل</span></div>
@@ -245,7 +265,7 @@ details.note summary{cursor:pointer;font-weight:700}
   </div>
 </main>
 
-<footer><div class="fin ft"><div class="fb">🐔 طيور الرشيدي – فرع جناكليس</div><div class="fl">📞 اتصل بينا (دوس على الرقم)</div><div class="fn"><a href="tel:01282331966">01282331966</a><a href="tel:01274216970">01274216970</a><a href="tel:01211831166">01211831166</a><a href="tel:01137283340">01137283340</a><a href="tel:01279938526">01279938526</a></div><button class="adm" id="openAdmin">إدارة الموقع</button><div class="ver" style="font-size:11px;color:#8a7d76;margin-top:2px">إصدار 12-12 ب (صور العروض)</div></div></footer>
+<footer><div class="fin ft"><div class="fb">🐔 طيور الرشيدي – فرع جناكليس</div><div class="fl">📞 اتصل بينا (دوس على الرقم)</div><div class="fn"><a href="tel:01282331966">01282331966</a><a href="tel:01274216970">01274216970</a><a href="tel:01211831166">01211831166</a><a href="tel:01137283340">01137283340</a><a href="tel:01279938526">01279938526</a></div><button class="adm" id="openAdmin">إدارة الموقع</button><div class="ver" style="font-size:11px;color:#8a7d76;margin-top:2px">إصدار 12-12 ج (لوحة الإدارة والتاريخ)</div></div></footer>
 
 <div class="bar" id="bar"><div><span id="barCnt">0 أصناف</span><small>الإجمالي المبدئي <b id="barTot"></b></small></div><span class="go">عرض السلة وإتمام الطلب ←</span></div>
 <div class="toast" id="toast"></div>
@@ -337,6 +357,10 @@ const store={
   async save(col,obj){
     if(!CLOUD){const l=listOf(col),i=l.findIndex(x=>String(x.id)===String(obj.id));if(i>-1)l[i]=obj;else l.push(obj);saveLocal();refresh();return}
     await commit((p,o)=>{const l=col==='products'?p:o,i=l.findIndex(x=>String(x.id)===String(obj.id));if(i>-1)l[i]=obj;else l.push(obj);return {p,o}});
+  },
+  async wipe(col){
+    if(!CLOUD){if(col==='products')products=[];else offers=[];saveLocal();refresh();return}
+    await commit((p,o)=>col==='products'?{p:[],o}:{p,o:[]});
   },
   async del(col,id){
     if(!CLOUD){const l=listOf(col),i=l.findIndex(x=>String(x.id)===String(id));if(i>-1)l.splice(i,1);saveLocal();refresh();return}
@@ -605,7 +629,7 @@ document.addEventListener('click',e=>{
   if(T===$('ov'))closeCart();
 });
 $('search').addEventListener('input',renderMenu);
-document.addEventListener('input',e=>{if(e.target.id&&/^c(Name|Phone|Addr|Note)$/.test(e.target.id))readForm()});
+document.addEventListener('input',e=>{if(e.target.id&&/^c(Name|Phone|Addr|Note)$/.test(e.target.id))readForm();if(e.target.id==='aSearch'){adminQ=e.target.value;const r=$('aRows');if(r)r.innerHTML=adminRows(adminTab)}});
 document.addEventListener('change',e=>{
   const T=e.target;
   if(T.dataset&&T.dataset.ad==='status'){quickStatus(T.dataset.col,T.dataset.id,T.value)}
@@ -643,9 +667,22 @@ function renderAdmin(){
   const col=adminTab,l=listOf(col);
   const banner=CLOUD?'<div class="note ok">✅ أي تعديل بتعمله هنا بيظهر للعملاء فورًا.</div>':'<div class="note">⚠️ وضع تجريبي: التعديلات محفوظة في متصفحك بس ومش هتظهر للعملاء. اربط Firebase علشان تظهر للكل (راجع خطوات الربط).</div>';
   const seed=CLOUD&&!products.length&&!offers.length?'<div class="note">القاعدة فاضية. تحب ترفع المنيو والعروض الحالية مرة واحدة؟ <button class="pri" style="margin-top:8px" data-ad="seed">رفع المنيو الافتراضي</button></div>':'';
-  const rows=l.map(it=>{const nm=it.name||it.title,s=st(it);
-    return `<div class="arow"><div class="athumb">${it.image?`<img src="${it.image}" alt="">`:(col==='products'?ico(it.cat):'🔥')}</div><div class="meta"><b>${esc(nm)}</b><small>${col==='products'?esc(it.cat)+' • ':''}${esc(it.desc||'')}</small><span class="price" style="font-size:16px">${fmt(it.price)}</span></div><select data-ad="status" data-col="${col}" data-id="${esc(it.id)}" aria-label="الحالة">${Object.keys(ST).map(k=>`<option value="${k}"${s===k?' selected':''}>${ST[k]}</option>`).join('')}</select><div class="acts"><button class="ghost" data-ad="edit" data-col="${col}" data-id="${esc(it.id)}">تعديل</button><button class="dng" data-ad="del" data-col="${col}" data-id="${esc(it.id)}">حذف</button></div></div>`}).join('');
-  b.innerHTML=`${banner}${seed}${tabsBar()}<button class="pri" data-ad="add" data-col="${col}">＋ ${col==='products'?'إضافة منتج جديد':'إضافة عرض جديد'}</button><div style="margin-top:14px">${rows||'<div class="empty" style="grid-column:auto">مفيش عناصر هنا لسه</div>'}</div>${CLOUD?'':'<div style="margin-top:18px"><button class="dng" data-ad="reset">إعادة المنتجات والعروض الافتراضية</button></div>'}`;
+  const ph=col==='products'?'🔎 دوّر في المنتجات...':'🔎 دوّر في العروض...';
+  b.innerHTML=`${banner}${seed}${tabsBar()}
+  <button class="pri addbtn" data-ad="add" data-col="${col}">＋ ${col==='products'?'إضافة منتج جديد':'إضافة عرض جديد'}</button>
+  <input id="aSearch" class="search asearch" type="search" placeholder="${ph}" value="${esc(adminQ)}">
+  <div id="aRows">${adminRows(col)}</div>
+  <div class="danger"><b>⚠️ حذف جماعي</b><small>كل زرار بيمسح نوع واحد بس. التاني مبيتلمسش.</small>
+    <div class="drow"><button class="dng" data-ad="wipe" data-col="offers">🗑️ حذف كل العروض (${offers.length})</button><button class="dng" data-ad="wipe" data-col="products">🗑️ حذف كل المنتجات (${products.length})</button></div></div>
+  <div class="afoot">${CLOUD?'<button class="ghost" data-ad="logout">تسجيل خروج</button>':'<button class="dng" data-ad="reset">إعادة المنتجات والعروض الافتراضية</button>'}</div>`;
+}
+let adminQ='';
+function adminRows(col){
+  const q=adminQ.trim().toLowerCase(),all=listOf(col);
+  const l=q?all.filter(it=>`${it.name||it.title} ${it.cat||''} ${it.desc||''}`.toLowerCase().includes(q)):all;
+  if(!l.length)return `<div class="empty" style="grid-column:auto">${q?'مفيش نتائج للبحث':'مفيش عناصر هنا لسه'}</div>`;
+  return (q?`<div class="acount">${l.length} نتيجة</div>`:'')+l.map(it=>{const nm=it.name||it.title,s=st(it),id=esc(it.id);
+    return `<div class="arow2 s-${s}"><div class="athumb">${it.image?`<img src="${it.image}" alt="">`:(col==='products'?ico(it.cat):'🔥')}</div><div class="meta"><b>${esc(nm)}</b><small>${col==='products'?esc(it.cat)+(it.desc?' • ':''):''}${esc(it.desc||'')}</small></div><span class="price">${fmt(it.price)}</span><div class="ar2"><select data-ad="status" data-col="${col}" data-id="${id}" aria-label="الحالة">${Object.keys(ST).map(k=>`<option value="${k}"${s===k?' selected':''}>${ST[k]}</option>`).join('')}</select><button class="ghost" data-ad="edit" data-col="${col}" data-id="${id}">✏️ تعديل</button><button class="dng" data-ad="del" data-col="${col}" data-id="${id}">حذف</button></div></div>`}).join('');
 }
 function openForm(col,id){
   const it=id?listOf(col).find(x=>String(x.id)===String(id)):null,isP=col==='products';
@@ -691,7 +728,7 @@ async function quickStatus(col,id,status){
 async function adminAction(el){
   const d=el.dataset;
   switch(d.ad){
-    case 'tab':adminTab=d.v;adminView=d.v==='import'?'import':'list';renderAdmin();break;
+    case 'tab':adminQ='';adminTab=d.v;adminView=d.v==='import'?'import':'list';renderAdmin();break;
     case 'impParse':{
       impText=($('impText')||{value:impText}).value;
       const res=parseDailyText(impText);
@@ -706,6 +743,14 @@ async function adminAction(el){
     case 'cancel':adminView='list';renderAdmin();break;
     case 'rmimg':form.image='';{const p=$('fPrev');p.removeAttribute('src');p.style.display='none'}break;
     case 'save':saveForm();break;
+    case 'wipe':{
+      const col=d.col,n=listOf(col).length,nm=col==='offers'?'العروض':'المنتجات',other=col==='offers'?'المنتجات':'العروض';
+      if(!n){toast('مفيش '+nm+' للحذف');break}
+      if(!confirm(`هتحذف كل ${nm} (${n}) نهائيًا. ${other} مش هتتأثر. متأكد؟`))break;
+      const w=prompt('علشان تأكد الحذف، اكتب كلمة: حذف');
+      if((w||'').trim()!=='حذف'){toast('اتلغى الحذف');break}
+      try{await store.wipe(col);toast('✓ تم حذف كل '+nm)}catch(e){toast('تعذر الحذف. تأكد إنك مسجل دخول')}
+      break}
     case 'del':if(confirm('متأكد إنك عايز تحذف العنصر نهائيًا؟')){try{await store.del(d.col,d.id);toast('تم الحذف')}catch(e){toast('تعذر الحذف')}}break;
     case 'login':{
       if(!fb){toast('الاتصال لسه بيجهز، جرّب كمان ثانية');break}
@@ -853,8 +898,8 @@ function parseDailyText(raw){
 let imp=null,impText='',impMode='offers';
 const normKey=s=>String(s||'').replace(/[ً-ْ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,'');
 function tabsBar(){
-  const t=adminTab;
-  return `<div class="tabs"><div><button class="${t==='products'?'on':''}" data-ad="tab" data-v="products">المنتجات (${products.length})</button><button class="${t==='offers'?'on':''}" data-ad="tab" data-v="offers">العروض (${offers.length})</button><button class="${t==='import'?'on':''}" data-ad="tab" data-v="import">📥 استيراد من نص</button></div>${CLOUD?'<button class="ghost" data-ad="logout">خروج</button>':''}</div>`;
+  const t=adminTab,b=(v,ic,tx,n)=>`<button class="${t===v?'on':''}" data-ad="tab" data-v="${v}">${ic} ${tx}${n!=null?` <em>${n}</em>`:''}</button>`;
+  return `<div class="atabs">${b('products','🍗','المنتجات',products.length)}${b('offers','🔥','العروض',offers.length)}${b('import','📥','استيراد')}</div>`;
 }
 function impRowHTML(r,i){
   const isP=r.type==='product';
@@ -944,6 +989,8 @@ async function applyImport(){
 }
 
 /* ---------- تشغيل ---------- */
+function setDay(){try{const z={timeZone:'Africa/Cairo'},d=new Date(),wd=d.toLocaleDateString('ar-EG',{...z,weekday:'long'}),dt=new Intl.DateTimeFormat('en-GB',{...z,day:'2-digit',month:'2-digit',year:'numeric'}).format(d);$('dayPill').textContent=`📅 منيو وعروض يوم ${wd} ${dt}م`}catch(e){}}
+setDay();document.addEventListener('visibilitychange',setDay);
 refresh();probeImgs();
 {const w=document.querySelector('.b-o');if(w)w.href='https://wa.me/'+WA_NUMBERS[Math.floor(Math.random()*WA_NUMBERS.length)]}
 if(CLOUD)initCloud().catch(()=>{loadErr=true;loaded.products=loaded.offers=true;refresh()});

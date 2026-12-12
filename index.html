@@ -194,6 +194,13 @@ details.note summary{cursor:pointer;font-weight:700}
 .oc .ct .add{width:100%;padding:11px}.oc .ct .step{justify-content:space-between}.oc .ct .step button{flex:1}
 .oc.soldout{opacity:.6}
 @media(min-width:761px){.oc{flex-basis:250px}}
+.oc{position:relative;overflow:hidden}
+.oc .oimg{margin:-14px -14px 0;height:132px;position:relative;background:#fbe9df}
+.oc .oimg img{width:100%;height:100%;object-fit:cover;display:block}
+.oc .oimg:after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(255,255,255,0) 30%,rgba(255,255,255,.75) 72%,#fff 100%)}
+.oc.hasimg .osave{position:absolute;top:10px;right:10px;z-index:2;box-shadow:0 4px 10px rgba(0,0,0,.22)}
+.oc.hasimg .nm{margin-top:-30px;position:relative;z-index:1}
+
 </style>
 </head>
 <body>
@@ -238,7 +245,7 @@ details.note summary{cursor:pointer;font-weight:700}
   </div>
 </main>
 
-<footer><div class="fin ft"><div class="fb">🐔 طيور الرشيدي – فرع جناكليس</div><div class="fl">📞 اتصل بينا (دوس على الرقم)</div><div class="fn"><a href="tel:01282331966">01282331966</a><a href="tel:01274216970">01274216970</a><a href="tel:01211831166">01211831166</a><a href="tel:01137283340">01137283340</a><a href="tel:01279938526">01279938526</a></div><button class="adm" id="openAdmin">إدارة الموقع</button><div class="ver" style="font-size:11px;color:#8a7d76;margin-top:2px">إصدار 12-12 (شريط العروض)</div></div></footer>
+<footer><div class="fin ft"><div class="fb">🐔 طيور الرشيدي – فرع جناكليس</div><div class="fl">📞 اتصل بينا (دوس على الرقم)</div><div class="fn"><a href="tel:01282331966">01282331966</a><a href="tel:01274216970">01274216970</a><a href="tel:01211831166">01211831166</a><a href="tel:01137283340">01137283340</a><a href="tel:01279938526">01279938526</a></div><button class="adm" id="openAdmin">إدارة الموقع</button><div class="ver" style="font-size:11px;color:#8a7d76;margin-top:2px">إصدار 12-12 ب (صور العروض)</div></div></footer>
 
 <div class="bar" id="bar"><div><span id="barCnt">0 أصناف</span><small>الإجمالي المبدئي <b id="barTot"></b></small></div><span class="go">عرض السلة وإتمام الطلب ←</span></div>
 <div class="toast" id="toast"></div>
@@ -451,8 +458,8 @@ function famHTML(v){
   if(v.length===1)return `<article class="it${st(p)==='soldout'?' soldout':''}">${thumb(img,p.cat)}<div class="im"><b class="nm">${esc(p.name)}${tagOf(p)}</b>${p.desc?`<small class="ds">${esc(p.desc)}</small>`:''}<div class="pr">${priceHTML(p)}</div></div><div class="ct">${ctl('product',p)}</div></article>`;
   return `<article class="fam"><div class="fh">${thumb(img,p.cat)}<div class="im"><b class="nm">${esc(p.name)}</b><small class="ds">اختار الوزن المناسب</small></div></div>${v.map(x=>`<div class="vr${st(x)==='soldout'?' soldout':''}"><span class="vl">${esc(x.desc||'—')}${tagOf(x)}</span><span class="price">${fmt(x.price)}</span><div class="ct">${ctl('product',x)}</div></div>`).join('')}</article>`;
 }
-const offerCard=o=>{const sv=o.old&&o.old>o.price;
-  return `<article class="oc${st(o)==='soldout'?' soldout':''}">${sv?`<span class="osave">وفّر ${fmt(o.old-o.price)}</span>`:'<span class="osave hot">🔥 عرض</span>'}<b class="nm">${esc(o.title)}${tagOf(o)}</b><small class="ds">${esc(o.desc||'')}</small><div class="pr"><span class="price">${fmt(o.price)}</span>${sv?`<span class="old">${fmt(o.old)}</span>`:''}</div><div class="ct">${ctl('offer',o)}</div></article>`};
+const offerCard=o=>{const sv=o.old&&o.old>o.price,im=o.image||(IMG_OK.has('offers')?'img/offers.jpg':'');
+  return `<article class="oc${im?' hasimg':''}${st(o)==='soldout'?' soldout':''}">${im?`<div class="oimg"><img src="${im}" alt=""></div>`:''}${sv?`<span class="osave">وفّر ${fmt(o.old-o.price)}</span>`:'<span class="osave hot">🔥 عرض</span>'}<b class="nm">${esc(o.title)}${tagOf(o)}</b><small class="ds">${esc(o.desc||'')}</small><div class="pr"><span class="price">${fmt(o.price)}</span>${sv?`<span class="old">${fmt(o.old)}</span>`:''}</div><div class="ct">${ctl('offer',o)}</div></article>`};
 function renderStrip(show){
   const sec=$('offStrip');
   if(!show||!offers.length){sec.hidden=true;return}

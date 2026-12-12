@@ -166,7 +166,7 @@ details.note summary{cursor:pointer;font-weight:700}
 .tagout{display:inline-block;background:#eee;color:#555;font-size:11px;font-weight:800;padding:2px 8px;border-radius:7px;margin-right:6px}
 .soldout{opacity:.6}.soldout .add{background:#ccc;pointer-events:none}
 @media(max-width:760px){.hero-in{padding:20px 16px 22px}.perks{margin-top:14px}.th{width:48px;height:48px;font-size:24px}}
-.quick,#menu{max-width:760px;margin-inline:auto}
+.quick,#menu,.offstrip{max-width:760px;margin-inline:auto}
 
 /* ---- مراجعة التصميم: موبايل أولًا ---- */
 .searchbox{padding:12px 0 8px}
@@ -181,13 +181,26 @@ details.note summary{cursor:pointer;font-weight:700}
  .perks{margin-top:10px;gap:6px}.perks span{font-size:11px;padding:5px 9px}
  .quick{margin-top:12px}
 }
+
+/* ---- شريط العروض الأفقي ---- */
+.offstrip{margin-top:6px;scroll-margin-top:80px}.offstrip[hidden]{display:none}
+.ohead{display:flex;justify-content:space-between;align-items:baseline;margin:0 2px 8px}.ohead b{font-size:18px;font-weight:900}.ohead small{color:var(--mut);font-size:12px}
+.orow{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:4px 16px 14px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.orow::-webkit-scrollbar{display:none}
+.oc{flex:0 0 76%;max-width:260px;scroll-snap-align:start;background:linear-gradient(165deg,#fff 40%,#fff0e8);border:1.5px solid #f3c6b4;border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:7px;box-shadow:0 8px 20px rgba(197,31,43,.10)}
+.oc .osave{align-self:flex-start;background:var(--red);color:#fff;font-size:12px;font-weight:800;padding:4px 11px;border-radius:99px}.oc .osave.hot{background:#f4b43d;color:#5a3a00}
+.oc .nm{font-size:16px;font-weight:900;line-height:1.45}
+.oc .ds{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;min-height:2.9em;color:var(--mut);font-size:12.5px;line-height:1.4}
+.oc .pr{display:flex;align-items:baseline;gap:8px;margin-top:auto}.oc .pr .price{font-size:24px}
+.oc .ct .add{width:100%;padding:11px}.oc .ct .step{justify-content:space-between}.oc .ct .step button{flex:1}
+.oc.soldout{opacity:.6}
+@media(min-width:761px){.oc{flex-basis:250px}}
 </style>
 </head>
 <body>
 
 <header class="top"><div class="top-in">
   <div class="brand"><div class="logo">🐔</div><div><b>طيور الرشيدي</b><small>جناكليس • طازة كل يوم</small></div></div>
-  <nav class="nav"><a href="#menu" data-tab="offers">العروض</a><a href="#menu">المنيو</a><a href="#contact">تواصل معنا</a></nav>
+  <nav class="nav"><a href="#offStrip">العروض</a><a href="#menu">المنيو</a><a href="#contact">تواصل معنا</a></nav>
   <button class="cartbtn" id="topCart" aria-label="فتح السلة">🛒 <span class="t">السلة</span> <i id="cnt">0</i></button>
 </div></header>
 
@@ -205,6 +218,11 @@ details.note summary{cursor:pointer;font-weight:700}
   <section class="quick" aria-label="الأكتر طلبًا">
     <div class="qtitle">⭐ الأكتر طلبًا</div>
     <div class="qrow" id="quick"></div>
+  </section>
+
+  <section class="offstrip" id="offStrip" hidden>
+    <div class="ohead"><b>🔥 العروض</b><small>اسحب لباقي العروض ←</small></div>
+    <div class="orow" id="offRow"></div>
   </section>
 
   <section id="menu">
@@ -433,6 +451,15 @@ function famHTML(v){
   if(v.length===1)return `<article class="it${st(p)==='soldout'?' soldout':''}">${thumb(img,p.cat)}<div class="im"><b class="nm">${esc(p.name)}${tagOf(p)}</b>${p.desc?`<small class="ds">${esc(p.desc)}</small>`:''}<div class="pr">${priceHTML(p)}</div></div><div class="ct">${ctl('product',p)}</div></article>`;
   return `<article class="fam"><div class="fh">${thumb(img,p.cat)}<div class="im"><b class="nm">${esc(p.name)}</b><small class="ds">اختار الوزن المناسب</small></div></div>${v.map(x=>`<div class="vr${st(x)==='soldout'?' soldout':''}"><span class="vl">${esc(x.desc||'—')}${tagOf(x)}</span><span class="price">${fmt(x.price)}</span><div class="ct">${ctl('product',x)}</div></div>`).join('')}</article>`;
 }
+const offerCard=o=>{const sv=o.old&&o.old>o.price;
+  return `<article class="oc${st(o)==='soldout'?' soldout':''}">${sv?`<span class="osave">وفّر ${fmt(o.old-o.price)}</span>`:'<span class="osave hot">🔥 عرض</span>'}<b class="nm">${esc(o.title)}${tagOf(o)}</b><small class="ds">${esc(o.desc||'')}</small><div class="pr"><span class="price">${fmt(o.price)}</span>${sv?`<span class="old">${fmt(o.old)}</span>`:''}</div><div class="ct">${ctl('offer',o)}</div></article>`};
+function renderStrip(show){
+  const sec=$('offStrip');
+  if(!show||!offers.length){sec.hidden=true;return}
+  const row=$('offRow'),sl=row.scrollLeft;
+  const list=[...offers].sort((a,b)=>(st(a)==='soldout')-(st(b)==='soldout'));
+  row.innerHTML=list.map(offerCard).join('');sec.hidden=false;row.scrollLeft=sl;
+}
 const offerRow=o=>`<article class="it of${st(o)==='soldout'?' soldout':''}">${thumb(o.image,'عروض')}<div class="im"><b class="nm">${esc(o.title)}${tagOf(o)}</b>${o.desc?`<small class="ds">${esc(o.desc)}</small>`:''}<div class="pr">${priceHTML(o)}</div></div><div class="ct">${ctl('offer',o)}</div></article>`;
 function groupHTML(g){
   let h='';
@@ -453,11 +480,13 @@ function groupHTML(g){
 function renderMenu(focusTab){
   const box=$('content');
   if(!$('quick').innerHTML)$('quick').innerHTML=QUICK.map((k,i)=>`<button class="qb" data-quick="${i}"><span>${k.i}</span>${k.t}</button>`).join('');
-  if(!ready()){box.innerHTML='<div class="empty">⏳ جاري تحميل المنيو...</div>';return}
-  if(loadErr){box.innerHTML='<div class="empty">😕 مش قادرين نحمّل المنيو دلوقتي. جرّب تعمل تحديث للصفحة.</div>';return}
+  if(!ready()){renderStrip(false);box.innerHTML='<div class="empty">⏳ جاري تحميل المنيو...</div>';return}
+  if(loadErr){renderStrip(false);box.innerHTML='<div class="empty">😕 مش قادرين نحمّل المنيو دلوقتي. جرّب تعمل تحديث للصفحة.</div>';return}
   const groups=buildGroups(),q=$('search').value.trim().toLowerCase();
-  if(!groups.some(g=>g.id===curTab))curTab=groups.length?groups[0].id:'';
-  const tabsHTML=groups.map(g=>`<button class="tab${g.id===curTab&&!q?' on':''}" data-tab="${esc(g.id)}">${g.i} ${esc(g.t)} <em>${g.off.length+fams(g.pr).length}</em></button>`).join('');
+  const tabG=groups.filter(g=>g.id!=='offers').length?groups.filter(g=>g.id!=='offers'):groups;
+  if(!tabG.some(g=>g.id===curTab))curTab=tabG.length?tabG[0].id:'';
+  renderStrip(!q);
+  const tabsHTML=tabG.map(g=>`<button class="tab${g.id===curTab&&!q?' on':''}" data-tab="${esc(g.id)}">${g.i} ${esc(g.t)} <em>${g.off.length+fams(g.pr).length}</em></button>`).join('');
   if(tabsHTML!==lastTabs){$('tabs').innerHTML=tabsHTML;lastTabs=tabsHTML}
   $('menu').classList.toggle('searching',!!q);
   if(q){

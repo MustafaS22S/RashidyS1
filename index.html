@@ -167,6 +167,20 @@ details.note summary{cursor:pointer;font-weight:700}
 .soldout{opacity:.6}.soldout .add{background:#ccc;pointer-events:none}
 @media(max-width:760px){.hero-in{padding:20px 16px 22px}.perks{margin-top:14px}.th{width:48px;height:48px;font-size:24px}}
 .quick,#menu{max-width:760px;margin-inline:auto}
+
+/* ---- مراجعة التصميم: موبايل أولًا ---- */
+.searchbox{padding:12px 0 8px}
+.stick{padding:6px 16px 5px}
+#sendWA{position:sticky;bottom:6px;z-index:3}
+.hero-btns .b-w,.hero-btns .b-o{padding:11px 16px}
+@media(max-width:760px){
+ .pill{display:none}
+ .hero-in{padding:14px 16px 16px}
+ .hero h1{font-size:21px;margin:0 0 12px;line-height:1.35}
+ .hero-btns{margin-top:0;gap:8px}
+ .perks{margin-top:10px;gap:6px}.perks span{font-size:11px;padding:5px 9px}
+ .quick{margin-top:12px}
+}
 </style>
 </head>
 <body>
@@ -194,22 +208,19 @@ details.note summary{cursor:pointer;font-weight:700}
   </section>
 
   <section id="menu">
-    <div class="stick">
-      <label class="sr" for="search">بحث</label>
-      <input id="search" class="search" type="search" placeholder="🔎 ابحث: فراخ، بانيه، حمام...">
-      <div class="tabs2" id="tabs"></div>
-    </div>
+    <div class="searchbox"><label class="sr" for="search">بحث</label>
+      <input id="search" class="search" type="search" placeholder="🔎 ابحث: فراخ، بانيه، حمام..."></div>
+    <div class="stick"><div class="tabs2" id="tabs"></div></div>
     <div id="content"></div>
   </section>
 
   <div class="info" id="contact">
     <div><b>📍 العنوان</b><span>طيور الرشيدي – فرع جناكليس<br>ش ذو الفقار، متفرع من عمر المختار</span><a class="mapbtn" href="https://www.google.com/maps/search/?api=1&query=%D8%B7%D9%8A%D9%88%D8%B1%20%D8%AC%D9%86%D8%A7%D9%83%D9%84%D9%8A%D8%B3%20%D8%B4%20%D8%B0%D9%88%20%D8%A7%D9%84%D9%81%D9%82%D8%A7%D8%B1" target="_blank" rel="noopener">🗺️ افتح على خريطة جوجل</a></div>
-    <div><b>📞 اتصل بينا</b><span>دوس على الرقم وهيتصل مباشرة</span><div class="tels"><a class="tel" href="tel:01282331966">01282331966</a><a class="tel" href="tel:01274216970">01274216970</a><a class="tel" href="tel:01211831166">01211831166</a><a class="tel" href="tel:01137283340">01137283340</a><a class="tel" href="tel:01279938526">01279938526</a></div></div>
     <div><b>🏷️ الأسعار</b><span>الأسعار قابلة للتغيير، والسعر النهائي بيتأكد معاك عند الطلب.</span></div>
   </div>
 </main>
 
-<footer><div class="fin ft"><div class="fb">🐔 طيور الرشيدي – فرع جناكليس</div><div class="fa">📍 ش ذو الفقار، متفرع من عمر المختار</div><div class="fl">📞 اتصل بينا (دوس على الرقم)</div><div class="fn"><a href="tel:01282331966">01282331966</a><a href="tel:01274216970">01274216970</a><a href="tel:01211831166">01211831166</a><a href="tel:01137283340">01137283340</a><a href="tel:01279938526">01279938526</a></div><div class="fw">💬 الطلب بيوصل لينا على واتساب من زرار "ابعت الطلب" في السلة</div><button class="adm" id="openAdmin">إدارة الموقع</button></div></footer>
+<footer><div class="fin ft"><div class="fb">🐔 طيور الرشيدي – فرع جناكليس</div><div class="fl">📞 اتصل بينا (دوس على الرقم)</div><div class="fn"><a href="tel:01282331966">01282331966</a><a href="tel:01274216970">01274216970</a><a href="tel:01211831166">01211831166</a><a href="tel:01137283340">01137283340</a><a href="tel:01279938526">01279938526</a></div><button class="adm" id="openAdmin">إدارة الموقع</button></div></footer>
 
 <div class="bar" id="bar"><div><span id="barCnt">0 أصناف</span><small>الإجمالي المبدئي <b id="barTot"></b></small></div><span class="go">عرض السلة وإتمام الطلب ←</span></div>
 <div class="toast" id="toast"></div>
@@ -279,7 +290,7 @@ const $=id=>document.getElementById(id);
 function read(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}}
 function write(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){toast('مساحة التخزين ممتلئة')}}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt=n=>Number(n).toLocaleString('ar-EG')+' ج';
+const fmt=n=>Number(n).toLocaleString('en-US')+' ج';
 const fmtEn=n=>Number(n).toLocaleString('en-US')+' ج';
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(window._t);window._t=setTimeout(()=>t.style.display='none',2200)}
 const ST={available:'✅ متاح',soldout:'❌ نفذت الكمية',preorder:'📅 حجز لبكرا'};
@@ -391,7 +402,9 @@ const GRILL_RE=/مشوي|مشوية|مشويه|مشويين|مشويات|الو�
 const QUICK=[{t:'فراخ',i:'🐔',g:'chicken'},{t:'بانيه',i:'🥩',q:'بانيه'},{t:'حمام',i:'🕊️',q:'حمام'},{t:'سمان',i:'🐦',q:'سمان'},{t:'بط',i:'🦆',g:'duck'}];
 const IMGKEY={'فراخ بيضاء':'white-chicken','فراخ بلدي':'baladi-chicken','ديوك بلدي':'roosters','حمام وسمان':'pigeon-quail','أرانب':'rabbits','رومي':'turkey','بط':'duck','مشويات':'grill','تقطيعات':'cuts','سلطات':'salads','تجهيزات':'prepared','عروض الكميات':'bulk','عروض':'offers'};
 let curTab='offers',lastTabs='';
-const thumb=(img,cat)=>`<span class="th">${ico(cat)}${img?`<img loading="lazy" src="${img}" alt="">`:IMGKEY[cat]?`<img loading="lazy" src="img/${IMGKEY[cat]}.jpg" alt="" onerror="this.remove()">`:''}</span>`;
+const IMG_OK=new Set(); /* الصور الثابتة الموجودة فعلًا في فولدر img */
+const thumb=(img,cat)=>{const k=IMGKEY[cat],src=img||(k&&IMG_OK.has(k)?`img/${k}.jpg`:'');return src?`<span class="th"><img src="${src}" alt=""></span>`:''};
+function probeImgs(){[...new Set(Object.values(IMGKEY))].forEach(k=>{const im=new Image();im.onload=()=>{IMG_OK.add(k);refresh()};im.src=`img/${k}.jpg`})}
 const tagOf=it=>{const s=st(it);return s==='preorder'?' <span class="tagpre">📅 حجز لبكرا</span>':s==='soldout'?' <span class="tagout">نفذت الكمية</span>':''};
 const priceHTML=it=>`<span class="price">${fmt(it.price)}</span>${it.old&&it.old>it.price?`<span class="old">${fmt(it.old)}</span><span class="save">وفّر ${fmt(it.old-it.price)}</span>`:''}`;
 function groupId(p){
@@ -444,7 +457,7 @@ function renderMenu(focusTab){
   if(loadErr){box.innerHTML='<div class="empty">😕 مش قادرين نحمّل المنيو دلوقتي. جرّب تعمل تحديث للصفحة.</div>';return}
   const groups=buildGroups(),q=$('search').value.trim().toLowerCase();
   if(!groups.some(g=>g.id===curTab))curTab=groups.length?groups[0].id:'';
-  const tabsHTML=groups.map(g=>`<button class="tab${g.id===curTab&&!q?' on':''}" data-tab="${esc(g.id)}">${g.i} ${esc(g.t)} <em>${(g.off.length+fams(g.pr).length).toLocaleString('ar-EG')}</em></button>`).join('');
+  const tabsHTML=groups.map(g=>`<button class="tab${g.id===curTab&&!q?' on':''}" data-tab="${esc(g.id)}">${g.i} ${esc(g.t)} <em>${g.off.length+fams(g.pr).length}</em></button>`).join('');
   if(tabsHTML!==lastTabs){$('tabs').innerHTML=tabsHTML;lastTabs=tabsHTML}
   $('menu').classList.toggle('searching',!!q);
   if(q){
@@ -895,7 +908,8 @@ async function applyImport(){
 }
 
 /* ---------- تشغيل ---------- */
-refresh();
+refresh();probeImgs();
+{const w=document.querySelector('.b-o');if(w)w.href='https://wa.me/'+WA_NUMBERS[Math.floor(Math.random()*WA_NUMBERS.length)]}
 if(CLOUD)initCloud().catch(()=>{loadErr=true;loaded.products=loaded.offers=true;refresh()});
 if(location.hash==='#admin')openAdmin();
 
